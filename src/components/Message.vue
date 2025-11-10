@@ -1,11 +1,13 @@
-<script setup lang="ts">
-defineProps<{ hidden: boolean }>();
-defineSlots<{
-  header?: () => any;
-  default?: () => any;
-}>();
-const emit = defineEmits(['close']);
-
+<script lang="ts">
+export default {
+  props: {
+    hidden: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  emits: ['close'],
+};
 </script>
 
 <template>
@@ -15,7 +17,10 @@ const emit = defineEmits(['close']);
   >
     <template class="message-header">
       <slot name="header">Message</slot>
-      <button class="delete" @click="$emit('close')"></button>
+      <button
+        class="delete"
+        @click="$emit('close')"
+      ></button>
     </template>
 
     <div class="message-body">

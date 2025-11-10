@@ -8,10 +8,13 @@
         type="checkbox"
         class="todo__status"
         :checked="todo.completed"
-        @change="emit('update', { ...todo, completed: !todo.completed })"
+        @change="$emit('update', { ...todo, completed: !todo.completed })"
       />
     </label>
-    <form v-if="editing" @submit.prevent="rename">
+    <form
+      v-if="editing"
+      @submit.prevent="rename"
+    >
       <input
         ref="titleField"
         type="text"
@@ -33,7 +36,7 @@
       <button
         type="button"
         class="todo__remove"
-        @click="emit('delete')"
+        @click="$emit('delete')"
       >
         ×
       </button>
@@ -41,7 +44,6 @@
 
     <div
       class="modal overlay"
-      :class="{ 'is-active': false }"
     >
       <div class="modal-background has-background-white-ter" />
       <div class="loader" />
@@ -49,44 +51,53 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { nextTick, ref, VNodeRef } from 'vue';
+<script lang="ts">
+import { nextTick } from 'vue';
 import { Todo } from '../types/Todo';
 
-const props = defineProps<{ todo: Todo }>();
-const emit = defineEmits(['delete', 'update']);
+export default {
+  props: {
+    todo: {
+      type: Object as PropType<Todo>,
+      required: true,
+    },
+  },
+  emits: ['delete', 'update'],
+  data() {
+    return {
+      newTitle: this.todo.title,
+      editing: false,
+    };
+  },
+  methods: {
+    rename() {
+      if (!this.editing) return;
 
-const newTitle = ref(props.todo.title);
-const editing = ref(false);
-const titleField = ref<HTMLInputElement | null>(null);
+      this.editing = false;
 
-const rename = () => {
-  if (!editing.value) return;
+      if (this.newTitle === this.todo.title) {
+        return;
+      }
 
-  editing.value = false;
+      if (!this.newTitle) {
+        this.$emit('delete');
+        return;
+      }
+      this.$emit('update', { ...this.todo, title: this.newTitle });
+    },
 
-  if (newTitle.value === props.todo.title) {
-    return;
-  }
+    async startEditing() {
+      this.newTitle = this.todo.title;
+      this.editing = true;
 
-  if (!newTitle.value) {
-    emit('delete');
-    return;
-  }
-  emit('update', {...props.todo, title: newTitle.value})
-}
-
-
-const startEditing = async() => {
-  newTitle.value = props.todo.title;
-  editing.value = true;
-
-  await nextTick();
-  if (titleField.value) {
-    titleField.value.focus();
-  }
+      await nextTick();
+      const input = this.$refs.titleField as HTMLInputElement | undefined;
+      if (input) {
+        input.focus();
+      }
+    },
+  },
 };
-
 </script>
 
 <style lang="scss" scoped></style>

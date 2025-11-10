@@ -1,12 +1,5 @@
-<script setup lang="ts">
-import {
-  computed,
-  onBeforeMount,
-  onMounted,
-  ref,
-  TransitionGroup,
-  watch,
-} from 'vue';
+<script lang="ts">
+
 import StatusFilter from './components/StatusFilter.vue';
 import type { FIlterType } from './types/FilterType';
 import type { Todo } from './types/Todo';
@@ -14,68 +7,88 @@ import TodoItem from './components/TodoItem.vue';
 import * as todoApi from './api/todo';
 import Message from './components/Message.vue';
 
-const todos = ref<Todo[]>([]);
-const title = ref<string>('');
-const errorMessage = ref('');
-const status = ref<FIlterType>('all');
+export default {
+  name: 'TodoApp',
+  components: {
+    StatusFilter,
+    TodoItem,
+    Message,
+  },
 
-onMounted(async () => {
-  try {
-    todos.value = await todoApi.getTodos();
-  } catch (error) {
-    errorMessage.value = 'Unable to load todos';
-  }
-});
+  data() {
+    return {
+      todos: [] as Todo[],
+      title: '' as string,
+      errorMessage: '' as string,
+      status: 'all' as FIlterType,
+    };
+  },
 
-const activeTodos = computed(() => {
-  return todos.value.filter((todo) => !todo.completed);
-});
+  computed: {
+    activeTodos(): Todo[] {
+      return this.todos.filter(todo => !todo.completed);
+    },
 
-const visibleTodos = computed(() => {
-  if (status.value === 'active') {
-    return activeTodos.value;
-  }
-  if (status.value === 'completed') {
-    return todos.value.filter((todo) => todo.completed);
-  }
+    visibleTodos(): Todo[] {
+      if (this.status === 'active') {
+        return this.activeTodos;
+      }
+      if (this.status === 'completed') {
+        return this.todos.filter(todo => todo.completed);
+      }
+      return this.todos;
+    },
+  },
 
-  return todos.value;
-});
-
-async function addTodo() {
-  if (!title.value) {
-    errorMessage.value = 'Title should not be empty';
-    return;
-  }
-
-  try {
-    const newTodo = await todoApi.createTodo(title.value);
-    todos.value.push(newTodo);
-    title.value = '';
-  } catch (error) {
-    errorMessage.value = 'Unable to add todo';
-  }
-}
-
-async function deleteTodo(id: number) {
-  try {
-    await todoApi.deletedTodo(id);
-    todos.value = todos.value.filter((todo) => todo.id !== id);
-  } catch (error) {
-    errorMessage.value = 'Unable to delete todo';
-  }
-}
-
-const updateTodo = async ({ id, title, completed }: Todo) => {
-  try {
-    const updatedTodo = await todoApi.upadateTodo({ id, title, completed });
-    const currentTodo = todos.value.find((todo) => todo.id === id);
-    if (currentTodo) {
-      Object.assign(currentTodo, updatedTodo);
+  async mounted() {
+    try {
+      this.todos = await todoApi.getTodos();
+    } catch (error) {
+      this.errorMessage = 'Unable to load todos';
     }
-  } catch (error) {
-    errorMessage.value = 'Unable to update todo';
-  }
+  },
+
+  methods: {
+    async addTodo() {
+      if (!this.title) {
+        this.errorMessage = 'Title should not be empty';
+        return;
+      }
+
+      try {
+        const newTodo = await todoApi.createTodo(this.title);
+        this.todos.push(newTodo);
+        this.title = '';
+      } catch (error) {
+        this.errorMessage = 'Unable to add todo';
+      }
+    },
+
+    async deleteTodo(id: number) {
+      try {
+        await todoApi.deletedTodo(id);
+        this.todos = this.todos.filter(todo => todo.id !== id);
+      } catch (error) {
+        this.errorMessage = 'Unable to delete todo';
+      }
+    },
+
+    async updateTodo({ id, title, completed }: Todo) {
+      try {
+        const updatedTodo = await todoApi.upadateTodo({ id, title, completed });
+        const currentTodo = this.todos.find(todo => todo.id === id);
+        if (currentTodo) {
+          Object.assign(currentTodo, updatedTodo);
+        }
+      } catch (error) {
+        this.errorMessage = 'Unable to update todo';
+      }
+    },
+
+    clearCompleted() {
+      this.todos = this.activeTodos;
+    },
+  },
 };
 </script>
 
@@ -109,25 +122,24 @@ const updateTodo = async ({ id, title, completed }: Todo) => {
         v-if="todos.length > 0"
       >
         <TodoItem
-          :todo="todo"
           v-for="todo in visibleTodos"
           :key="todo.id"
+          :todo="todo"
           @delete="deleteTodo(todo.id)"
           @update="updateTodo($event)"
         />
       </TransitionGroup>
 
-      <!-- Hide the footer if there are no todos -->
       <footer class="todoapp__footer">
-        <span class="todo-count"> {{ activeTodos.length }} todos left </span>
+        <span class="todo-count">{{ activeTodos.length }} todos left</span>
 
         <StatusFilter v-model="status" />
-        <!-- this button should be disabled if there are no completed todos -->
+
         <button
           type="button"
-          :disabled="todos.length === activeTodos.length"
           class="todoapp__clear-completed"
-          @click="todos = activeTodos"
+          :disabled="todos.length === activeTodos.length"
+          @click="clearCompleted"
         >
           Clear completed
         </button>
